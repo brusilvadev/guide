@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Info+</title>
+    
+    <style>
+        /* PADRÕES SENAI */
+        :root {
+            --primary-color: #0056b3; /* Azul */
+            --text-color: #000000;    /* Preto */
+            --background-color: #FFFFFF; /* Branco */
+            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            font-family: var(--font-family);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            color: var(--text-color);
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: var(--background-color);
+            padding: 25px 0;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 2.2em;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 30px auto;
+            padding: 25px;
+            background-color: var(--background-color);
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        h2 {
+            color: var(--primary-color);
+            border-bottom: 3px solid var(--primary-color);
+            padding-bottom: 10px;
+            margin-top: 40px;
+            font-size: 1.8em;
+        }
+
+        h3 {
+            color: #333;
+            margin-top: 25px;
+            border-left: 5px solid var(--primary-color);
+            padding-left: 12px;
+            font-size: 1.4em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 25px;
+            background-color: #f9f9f9;
+        }
+
+        table, th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+            font-size: 0.95em;
+        }
+
+        th {
+            background-color: var(--primary-color);
+            color: var(--background-color);
+            text-transform: uppercase;
+        }
+        
+        /* Estilização para blocos de código (SQL/JS/JSON) */
+        .code-block {
+            background-color: #eef;
+            border: 1px solid #ccc;
+            padding: 15px;
+            overflow-x: auto;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 0.9em;
+            margin-bottom: 20px;
+            white-space: pre-wrap;
+        }
+        
+        .code-block.sql {
+             background-color: #e6fffb;
+             border-left: 5px solid #00a08b;
+        }
+        .code-block.js {
+             background-color: #f0f8ff; /* Azul claro para JS */
+             border-left: 5px solid #007bff;
+        }
+        .code-block.shell {
+             background-color: #333;
+             color: #fff;
+             border-left: 5px solid #f6993f;
+        }
+
+        .note {
+            background-color: #fff0db;
+            border-left: 5px solid #f6993f;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+        
+        .note strong {
+            color: #d97706;
+        }
+        
+        ul, ol {
+            padding-left: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Guia Detalhado de Implementação do Projeto Kanban</h1>
+        <p>Foco: Banco de Dados, Diagramas e Backend (Node.js)</p>
+    </header>
+
+    <div class="container">
+
+        <h2>0. Configuração do Ambiente e Dependências (VS Code)</h2>
+
+        <h3>Dependências do Backend (Node.js + Express)</h3>
+        <p>No terminal do VS Code, dentro da pasta do seu projeto Node.js, execute o comando para instalar as dependências:</p>
+        <div class="code-block shell">
+            npm init -y  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &lt;-- Cria o arquivo package.json<br>
+            npm install express mysql2 cors &nbsp;&nbsp;&nbsp;&nbsp; &lt;-- Instala as bibliotecas principais
+        </div>
+        <p><strong>Detalhe das Dependências:</strong> `express`, `mysql2`, `cors`.</p>
+
+        <h2>1. Modelagem e Criação do Banco de Dados (Entregas 1 & 2)</h2>
+
+        <h3>1.1. Entrega 1: Diagrama Entidade-Relacionamento (DER)</h3>
+        <p><strong>Cardinalidade:</strong> 1:N. FK <code>id_usuario</code> na tabela TAREFA.</p>
+        
+        <h3>1.2. Entrega 2: Script SQL Completo</h3>
+        <p><strong>Arquivo de Entrega:</strong> <code>nome_do_aluno - Criacao_do_banco_de_dados.SQL</code></p>
+        <div class="code-block sql">
+            -- Script SQL Completo (MySQL)<br>
+            CREATE DATABASE IF NOT EXISTS kanban_db;<br>
+            USE kanban_db;<br><br>
+            -- Tabela USUARIO<br>
+            CREATE TABLE USUARIO (<br>
+                id_usuario INT PRIMARY KEY AUTO_INCREMENT,<br>
+                nome VARCHAR(100) NOT NULL,<br>
+                email VARCHAR(150) NOT NULL UNIQUE<br>
+            );<br><br>
+            -- Tabela TAREFA<br>
+            CREATE TABLE TAREFA (<br>
+                id_tarefa INT PRIMARY KEY AUTO_INCREMENT,<br>
+                id_usuario INT NOT NULL,<br>
+                descricao TEXT NOT NULL,<br>
+                nome_setor VARCHAR(100) NOT NULL,<br>
+                prioridade ENUM('baixa', 'média', 'alta') NOT NULL,<br>
+                data_cadastro TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,<br>
+                status ENUM('a fazer', 'fazendo', 'pronto') NOT NULL DEFAULT 'a fazer',<br>
+                FOREIGN KEY (id_usuario) REFERENCES USUARIO(id_usuario)<br>
+            );<br>
+        </div>
+
+        <h2>3. Implementação do Backend (Node.js)</h2>
+
+        <h3>3.1. Configuração Básica e Conexão (<code>server.js</code>)</h3>
+        <p>Configure a conexão com o MySQL e inicie o servidor Express (substitua a senha e o host conforme seu ambiente):</p>
+        <div class="code-block js">
+            const express = require('express');<br>
+            const mysql = require('mysql2/promise');<br>
+            const cors = require('cors');<br>
+            const app = express();<br>
+            const port = 3001;<br><br>
+            app.use(cors());<br>
+            app.use(express.json());<br><br>
+            const db = mysql.createPool({<br>
+                host: 'localhost',<br>
+                user: 'root',<br>
+                password: 'sua_senha_aqui',<br>
+                database: 'kanban_db',<br>
+            });<br><br>
+            // ... Rotas aqui ...<br><br>
+            app.listen(port, () => {<br>
+                console.log(`Servidor rodando em http://localhost:${port}`);<br>
+            });
+        </div>
+
+        <h3>3.2. Endpoint: Listar Tarefas (GET /tarefas) - **CRÍTICO**</h3>
+        <p>Utiliza **JOIN** para trazer o <code>nome_usuario</code> junto com a tarefa.</p>
+        <div class="code-block js">
+            app.get('/tarefas', async (req, res) => {<br>
+                const query = `SELECT T.*, U.nome AS nome_usuario FROM TAREFA T JOIN USUARIO U ON T.id_usuario = U.id_usuario`;<br>
+                try {<br>
+                    const [rows] = await db.execute(query);<br>
+                    res.json(rows);<br>
+                } catch (error) {<br>
+                    res.status(500).json({ erro: 'Erro ao buscar tarefas' });<br>
+                }<br>
+            });
+        </div>
+        
+        <h3>3.3. Endpoint: Cadastrar Tarefa (POST /tarefas)</h3>
+        <div class="code-block js">
+            app.post('/tarefas', async (req, res) => {<br>
+                const { id_usuario, descricao, nome_setor, prioridade } = req.body;<br>
+                const query = 'INSERT INTO TAREFA (id_usuario, descricao, nome_setor, prioridade) VALUES (?, ?, ?, ?)';<br>
+                try {<br>
+                    await db.execute(query, [id_usuario, descricao, nome_setor, prioridade]);<br>
+                    res.status(201).json({ mensagem: 'cadastro concluído com sucesso' });<br>
+                } catch (error) {<br>
+                    res.status(500).json({ erro: 'Falha ao cadastrar tarefa' });<br>
+                }<br>
+            });
+        </div>
+
+        <h3>3.4. Endpoint: Atualizar Tarefa/Status (PUT/PATCH /tarefas/:id)</h3>
+        <div class="code-block js">
+            app.put('/tarefas/:id', async (req, res) => {<br>
+                const { id } = req.params;<br>
+                const { status, prioridade, descricao } = req.body;<br>
+                <br>
+                let updates = [];<br>
+                let values = [];<br>
+                <br>
+                if (status) { updates.push('status = ?'); values.push(status); }<br>
+                if (prioridade) { updates.push('prioridade = ?'); values.push(prioridade); }<br>
+                if (descricao) { updates.push('descricao = ?'); values.push(descricao); }<br>
+                <br>
+                if (updates.length === 0) {<br>
+                    return res.status(400).json({ erro: 'Nenhum campo para atualizar' });<br>
+                }<br>
+                <br>
+                const query = `UPDATE TAREFA SET ${updates.join(', ')} WHERE id_tarefa = ?`;<br>
+                values.push(id);<br>
+                <br>
+                try {<br>
+                    await db.execute(query, values);<br>
+                    res.json({ mensagem: 'Tarefa atualizada com sucesso' });<br>
+                } catch (error) {<br>
+                    res.status(500).json({ erro: 'Falha ao atualizar tarefa' });<br>
+                }<br>
+            });
+        </div>
+        
+        <h3>3.5. Endpoint: Excluir Tarefa (DELETE /tarefas/:id) - **NOVO**</h3>
+        <p>Rota usada para remover uma tarefa da base de dados, conforme requisito do botão "Excluir" na tela de gerenciamento.</p>
+        <div class="code-block js">
+            // DELETE: Exclui uma tarefa específica<br>
+            app.delete('/tarefas/:id', async (req, res) => {<br>
+                const { id } = req.params;<br>
+                const query = 'DELETE FROM TAREFA WHERE id_tarefa = ?';<br>
+                <br>
+                try {<br>
+                    // Execute a query. Se for bem-sucedida, retorna 200 OK.<br>
+                    const [result] = await db.execute(query, [id]);<br>
+                    <br>
+                    if (result.affectedRows === 0) {<br>
+                        return res.status(404).json({ erro: 'Tarefa não encontrada' });<br>
+                    }<br>
+                    <br>
+                    res.json({ mensagem: 'Tarefa excluída com sucesso' });<br>
+                } catch (error) {<br>
+                    res.status(500).json({ erro: 'Falha ao excluir tarefa' });<br>
+                }<br>
+            });
+        </div>
+        
+        <h2>4. Outras Rotas Essenciais</h2>
+        <p>Você ainda precisará implementar o `POST /usuarios` e o `GET /usuarios` de forma similar aos exemplos acima.</p>
+
+    </div>
+</body>
+</html>
